@@ -5,6 +5,14 @@ pydantic>=2.8.2
 python-multipart>=0.0.9
 email-validator>=2.2.0
 
+# Database & ORM
+SQLAlchemy>=2.0.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.0
+
+# Security & Authentication
+bcrypt>=4.0.0
+
 # Headless computer-vision for Linux cloud environments
 opencv-python-headless>=4.8.0.76
 numpy>=1.26.0,<2.0.0

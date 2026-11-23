@@ -1,153 +1,153 @@
-import sqlite3
 import os
+import re
 from contextlib import contextmanager
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker, scoped_session
 from backend.app.core.config import settings
+from backend.app.db.models import Base
 
-def init_db():
+def get_engine_url():
+    """Returns database connection URL, adjusting postgres:// to postgresql:// for SQLAlchemy compatibility."""
+    raw_url = settings.DATABASE_URL.strip()
+    if raw_url:
+        # Render PostgreSQL URLs commonly start with postgres:// which SQLAlchemy 1.4+ deprecated
+        if raw_url.startswith("postgres://"):
+            return raw_url.replace("postgres://", "postgresql://", 1)
+        return raw_url
+    
+    # Fallback to SQLite (local development)
     os.makedirs(os.path.dirname(settings.DB_PATH), exist_ok=True)
-    with get_db() as conn:
-        cursor = conn.cursor()
-        
-        # Enable WAL mode for high performance concurrency
-        cursor.execute("PRAGMA journal_mode = WAL;")
-        cursor.execute("PRAGMA foreign_keys = ON;")
-        
-        # 1. Users Table
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id TEXT PRIMARY KEY,
-            email TEXT UNIQUE NOT NULL,
-            hashed_password TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            sport TEXT DEFAULT 'Football',
-            position TEXT DEFAULT 'Midfielder',
-            experience_years INTEGER DEFAULT 2,
-            height_cm REAL DEFAULT 178,
-            weight_kg REAL DEFAULT 72,
-            dominant_foot TEXT DEFAULT 'Right',
-            team_name TEXT DEFAULT '',
-            personal_goals TEXT DEFAULT 'Improve sprint speed, defensive positioning, and ball passing accuracy.',
-            notifications_enabled INTEGER DEFAULT 1,
-            email_alerts INTEGER DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-        """)
-        
-        # 2. Matches & Videos Table
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS matches (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            sport TEXT NOT NULL,
-            match_date TEXT NOT NULL,
-            opponent TEXT DEFAULT '',
-            notes TEXT DEFAULT '',
-            video_filename TEXT NOT NULL,
-            video_path TEXT NOT NULL,
-            file_size_bytes INTEGER NOT NULL,
-            status TEXT DEFAULT 'uploaded', -- uploaded, detecting_players, player_selected, analyzing, completed, failed
-            error_message TEXT DEFAULT '',
-            source_url TEXT DEFAULT '',
-            target_jersey_number INTEGER DEFAULT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-        """)
-        
-        # 3. Detected Candidates / Players in Match Video
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS detected_players (
-            id TEXT PRIMARY KEY,
-            match_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            track_id INTEGER NOT NULL,
-            thumbnail_url TEXT NOT NULL,
-            jersey_color_hex TEXT DEFAULT '#3b82f6',
-            avg_confidence REAL DEFAULT 0.0,
-            detection_count INTEGER DEFAULT 0,
-            detected_jersey_number INTEGER DEFAULT NULL,
-            is_selected INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-        """)
+    return f"sqlite:///{settings.DB_PATH}"
 
-        # 4. Analysis Results Table
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS analysis_results (
-            id TEXT PRIMARY KEY,
-            match_id TEXT UNIQUE NOT NULL,
-            user_id TEXT NOT NULL,
-            selected_track_id INTEGER NOT NULL,
-            overall_score REAL NOT NULL,
-            speed_score REAL NOT NULL,
-            stamina_score REAL NOT NULL,
-            positioning_score REAL NOT NULL,
-            agility_score REAL NOT NULL,
-            tactical_score REAL NOT NULL,
-            summary TEXT NOT NULL,
-            strengths_json TEXT NOT NULL,
-            weaknesses_json TEXT NOT NULL,
-            mistakes_json TEXT NOT NULL,
-            recommendations_json TEXT NOT NULL,
-            timestamped_events_json TEXT NOT NULL,
-            metrics_json TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-        """)
-        
-        # 5. Training Plans & Sessions
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS training_plans (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            sport TEXT NOT NULL,
-            target_weakness TEXT NOT NULL,
-            duration_weeks INTEGER DEFAULT 4,
-            schedule_days TEXT NOT NULL,
-            difficulty TEXT DEFAULT 'Intermediate',
-            drills_json TEXT NOT NULL,
-            status TEXT DEFAULT 'active', -- active, completed, paused
-            progress_pct INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-        """)
-        
-        # 6. AI Coach Conversation History
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS ai_conversations (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            sender TEXT NOT NULL, -- 'user' or 'coach'
-            message TEXT NOT NULL,
-            context_match_id TEXT DEFAULT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        );
-        """)
+DATABASE_URI = get_engine_url()
 
-        # Indexes for fast querying & security
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_matches_user ON matches(user_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_detected_match ON detected_players(match_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_analysis_user ON analysis_results(user_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_training_user ON training_plans(user_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_user ON ai_conversations(user_id);")
-        
-        conn.commit()
+connect_args = {}
+if DATABASE_URI.startswith("sqlite"):
+    connect_args = {"check_same_thread": False, "timeout": 30}
+else:
+    # PostgreSQL pool settings for production
+    connect_args = {"connect_timeout": 15}
+
+engine = create_engine(
+    DATABASE_URI,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_size=10 if not DATABASE_URI.startswith("sqlite") else 5,
+    max_overflow=20 if not DATABASE_URI.startswith("sqlite") else 10,
+)
+
+SessionLocal = scoped_session(sessionmaker(autocommit=False, autoflush=False, bind=engine))
+
+class RowAdapter:
+    """Wrapper that enables dict(row), row['key'], and row.key access for seamless compatibility."""
+    def __init__(self, d: dict):
+        self._d = d
+
+    def __getitem__(self, item):
+        return self._d.get(item)
+
+    def __iter__(self):
+        return iter(self._d.items())
+
+    def keys(self):
+        return self._d.keys()
+
+    def values(self):
+        return self._d.values()
+
+    def items(self):
+        return self._d.items()
+
+    def get(self, k, default=None):
+        return self._d.get(k, default)
+
+    def __getattr__(self, name):
+        if name in self._d:
+            return self._d[name]
+        raise AttributeError(f"'RowAdapter' object has no attribute '{name}'")
+
+
+class DBConnectionProxy:
+    """Provides a compatible interface for executing queries using SQLAlchemy while supporting existing cursor/conn patterns."""
+    def __init__(self, session):
+        self.session = session
+
+    def cursor(self):
+        return self
+
+    def execute(self, query: str, params: tuple = ()):
+        # Convert ? placeholders to :p0, :p1 for SQLAlchemy portability
+        param_dict = {}
+        if "?" in query:
+            parts = query.split("?")
+            new_query = []
+            for i, part in enumerate(parts[:-1]):
+                new_query.append(part)
+                param_name = f"param_{i}"
+                new_query.append(f":{param_name}")
+                param_dict[param_name] = params[i] if i < len(params) else None
+            new_query.append(parts[-1])
+            formatted_query = "".join(new_query)
+        else:
+            formatted_query = query
+            if isinstance(params, dict):
+                param_dict = params
+            elif isinstance(params, (list, tuple)) and params:
+                param_dict = {f"param_{i}": val for i, val in enumerate(params)}
+
+        self._last_result = self.session.execute(text(formatted_query), param_dict)
+        return self
+
+    def fetchone(self):
+        if not hasattr(self, "_last_result") or not self._last_result:
+            return None
+        row = self._last_result.mappings().fetchone()
+        if row is None:
+            return None
+        return RowAdapter(dict(row))
+
+    def fetchall(self):
+        if not hasattr(self, "_last_result") or not self._last_result:
+            return []
+        rows = self._last_result.mappings().fetchall()
+        return [RowAdapter(dict(r)) for r in rows]
+
+    def commit(self):
+        self.session.commit()
+
+    def rollback(self):
+        self.session.rollback()
+
+    def close(self):
+        pass
+
 
 @contextmanager
 def get_db():
-    conn = sqlite3.connect(settings.DB_PATH, timeout=30.0)
-    conn.row_factory = sqlite3.Row
+    """Context manager for database sessions, compatible with both PostgreSQL and SQLite."""
+    session = SessionLocal()
+    proxy = DBConnectionProxy(session)
     try:
-        yield conn
+        yield proxy
+    except Exception:
+        session.rollback()
+        raise
     finally:
-        conn.close()
+        session.close()
 
+def get_orm_db():
+    """FastAPI dependency for ORM session injection."""
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+def init_db():
+    """Initializes tables using SQLAlchemy ORM models."""
+    os.makedirs(settings.STORAGE_DIR, exist_ok=True)
+    if DATABASE_URI.startswith("sqlite"):
+        os.makedirs(os.path.dirname(settings.DB_PATH), exist_ok=True)
+    
+    # Create all defined tables with indexes and constraints
+    Base.metadata.create_all(bind=engine)

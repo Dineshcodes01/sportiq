@@ -14,7 +14,17 @@ import yt_dlp
 
 router = APIRouter(prefix="/matches", tags=["Matches & Video Analysis"])
 
-SUPPORTED_EXTENSIONS = {".mp4", ".mov", ".avi", ".mkv"}
+SUPPORTED_EXTENSIONS = {".mp4", ".mov", ".avi", ".mkv", ".webm"}
+SUPPORTED_MIME_TYPES = {
+    "video/mp4", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/webm", "application/octet-stream"
+}
+
+# Magic bytes signature validation for secure binary inspection
+VIDEO_MAGIC_BYTES = [
+    b"\x00\x00\x00",     # MP4 / MOV (ftyp atom)
+    b"RIFF",             # AVI
+    b"\x1a\x45\xdf\xa3", # MKV / WEBM (EBML)
+]
 
 class ImportLinkRequest(BaseModel):
     video_url: str
@@ -134,11 +144,21 @@ async def upload_match(
     current_user: dict = Depends(get_current_user)
 ):
     user_id = current_user["id"]
-    ext = os.path.splitext(video.filename)[1].lower()
+    
+    # 1. Sanitize file name and validate extension
+    original_name = os.path.basename(video.filename or "video.mp4")
+    ext = os.path.splitext(original_name)[1].lower()
     if ext not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported format: {ext}. Allowed: {', '.join(SUPPORTED_EXTENSIONS)}"
+            detail=f"Unsupported format: {ext}. Allowed formats: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
+        )
+
+    # 2. Check Content-Type header if provided
+    if video.content_type and video.content_type not in SUPPORTED_MIME_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid MIME content type: {video.content_type}. Video files only."
         )
 
     match_id = str(uuid.uuid4())
@@ -146,15 +166,40 @@ async def upload_match(
     save_filename = f"{match_id}{ext}"
     save_path = os.path.join(user_video_dir, save_filename)
 
-    # Save uploaded chunks
-    with open(save_path, "wb") as buffer:
-        shutil.copyfileobj(video.file, buffer)
+    # 3. Stream and enforce size limit
+    total_bytes = 0
+    max_size = 500 * 1024 * 1024  # 500MB
+    chunk_size = 1024 * 1024       # 1MB chunks
 
-    file_size = os.path.getsize(save_path)
-    if file_size < 100:
+    with open(save_path, "wb") as buffer:
+        while True:
+            chunk = await video.read(chunk_size)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            if total_bytes > max_size:
+                buffer.close()
+                if os.path.exists(save_path):
+                    os.remove(save_path)
+                raise HTTPException(status_code=413, detail="Video exceeds maximum allowed size (500MB)")
+            buffer.write(chunk)
+
+    if total_bytes < 100:
         if os.path.exists(save_path):
             os.remove(save_path)
         raise HTTPException(status_code=400, detail="Uploaded file is empty or corrupted")
+
+    # 4. Binary magic signature inspection
+    with open(save_path, "rb") as check_f:
+        header = check_f.read(32)
+        valid_magic = any(magic in header for magic in VIDEO_MAGIC_BYTES)
+        if not valid_magic and not (header.startswith(b"\x00") or b"ftyp" in header or b"moov" in header):
+            check_f.close()
+            if os.path.exists(save_path):
+                os.remove(save_path)
+            raise HTTPException(status_code=400, detail="Uploaded file header does not match valid video signatures.")
+
+    file_size = total_bytes
 
     with get_db() as conn:
         cursor = conn.cursor()

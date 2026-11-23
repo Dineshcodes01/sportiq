@@ -1,29 +1,43 @@
-import hashlib
+import bcrypt
 import hmac
+import hashlib
 import base64
 import json
 import time
 from backend.app.core.config import settings
 
 def hash_password(password: str) -> str:
-    """Secure SHA-256 password hashing with salt."""
-    salt = hashlib.sha256(settings.SECRET_KEY.encode()).hexdigest()[:16]
-    hashed = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100000)
-    return f"{salt}${hashed.hex()}"
+    """Secure password hashing using industry standard bcrypt with salt."""
+    salt = bcrypt.gensalt(rounds=12)
+    hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+    return hashed.decode("utf-8")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verifies a password against bcrypt hash, with backward-compatibility for legacy pbkdf2 hashes."""
+    if not hashed_password or not plain_password:
+        return False
     try:
-        salt, expected_hash = hashed_password.split("$")
-        computed = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 100000)
-        return hmac.compare_digest(computed.hex(), expected_hash)
+        # Check if bcrypt hash
+        if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$") or hashed_password.startswith("$2y$"):
+            return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+        
+        # Backward compatibility fallback for legacy pbkdf2 format: salt$hex
+        if "$" in hashed_password:
+            salt, expected_hash = hashed_password.split("$", 1)
+            computed = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 100000)
+            return hmac.compare_digest(computed.hex(), expected_hash)
+            
+        return False
     except Exception:
         return False
 
-def create_access_token(data: dict) -> str:
-    """Generate secure tamper-proof JWT-style token."""
+def create_access_token(data: dict, expires_delta: int = None) -> str:
+    """Generate secure tamper-proof JWT-style token with expiration timestamp."""
     header = {"alg": "HS256", "typ": "JWT"}
     payload = data.copy()
-    payload["exp"] = int(time.time()) + (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+    expire_seconds = expires_delta if expires_delta else (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+    payload["exp"] = int(time.time()) + expire_seconds
+    payload["iat"] = int(time.time())
     
     header_b64 = base64.urlsafe_b64encode(json.dumps(header).encode()).decode().rstrip("=")
     payload_b64 = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
@@ -38,13 +52,14 @@ def create_access_token(data: dict) -> str:
     return f"{header_b64}.{payload_b64}.{sig_b64}"
 
 def decode_access_token(token: str) -> dict:
+    """Decodes and cryptographically verifies JWT signature and expiry."""
     try:
         parts = token.split(".")
         if len(parts) != 3:
             return None
         header_b64, payload_b64, sig_b64 = parts
         
-        # Verify signature
+        # Verify signature with constant-time compare
         expected_sig = hmac.new(
             settings.SECRET_KEY.encode(),
             f"{header_b64}.{payload_b64}".encode(),
@@ -58,10 +73,10 @@ def decode_access_token(token: str) -> dict:
         payload_bytes = base64.urlsafe_b64decode(payload_b64 + "=" * (-len(payload_b64) % 4))
         payload = json.loads(payload_bytes.decode())
         
+        # Verify expiry
         if payload.get("exp", 0) < int(time.time()):
             return None # Expired
             
         return payload
     except Exception:
         return None
-
