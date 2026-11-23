@@ -1,17 +1,16 @@
-# Project dependencies – automatically extracted from the source code
-fastapi==0.115.0
-uvicorn[standard]==0.30.1
-pydantic==2.8.2
-python-multipart==0.0.9
-email-validator==2.2.0
+# Web framework & server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.1
+pydantic>=2.8.2
+python-multipart>=0.0.9
+email-validator>=2.2.0
 
-# Computer‑vision & numeric processing
-opencv-python==4.10.0.84
-numpy==2.0.0
+# Headless computer-vision for Linux cloud environments
+opencv-python-headless>=4.8.0.76
+numpy>=1.26.0,<2.0.0
 
 # Video download / stream handling
-yt-dlp==2024.10.22
+yt-dlp>=2024.8.1
 
 # PDF report generation
-reportlab==4.2.2
-
+reportlab>=4.2.2
