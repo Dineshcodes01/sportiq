@@ -44,6 +44,8 @@ class RowAdapter:
         self._d = d
 
     def __getitem__(self, item):
+        if isinstance(item, int):
+            return list(self._d.values())[item]
         return self._d.get(item)
 
     def __iter__(self):
