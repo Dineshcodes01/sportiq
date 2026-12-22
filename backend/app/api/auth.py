@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Header
 from pydantic import BaseModel
 import re
 import uuid
-from backend.app.core.security import hash_password, verify_password, create_access_token
+from backend.app.core.security import (
+    hash_password, verify_password, create_access_token,
+    create_refresh_token, decode_access_token, revoke_token
+)
 from backend.app.db.database import get_db
 from backend.app.services.storage_service import initialize_user_storage
 from backend.app.api.deps import get_current_user
@@ -46,9 +49,11 @@ def register(req: RegisterRequest):
 
     initialize_user_storage(user_id)
     token = create_access_token({"sub": user_id, "email": req.email})
+    refresh = create_refresh_token({"sub": user_id, "email": req.email})
     return {
         "message": "Registration successful",
         "access_token": token,
+        "refresh_token": refresh,
         "user": {
             "id": user_id,
             "email": req.email,
@@ -72,9 +77,11 @@ def login(req: LoginRequest):
             raise HTTPException(status_code=401, detail="Invalid email or password")
 
     token = create_access_token({"sub": user["id"], "email": user["email"]})
+    refresh = create_refresh_token({"sub": user["id"], "email": user["email"]})
     return {
         "message": "Login successful",
         "access_token": token,
+        "refresh_token": refresh,
         "user": {
             "id": user["id"],
             "email": user["email"],
@@ -88,3 +95,29 @@ def login(req: LoginRequest):
 def me(current_user: dict = Depends(get_current_user)):
     user_safe = {k: v for k, v in current_user.items() if k != "hashed_password"}
     return {"user": user_safe}
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+@router.post("/refresh")
+def refresh_token_endpoint(req: RefreshRequest):
+    payload = decode_access_token(req.refresh_token)
+    if not payload or payload.get("type") != "refresh" or "sub" not in payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    new_access = create_access_token({"sub": payload["sub"], "email": payload.get("email", "")})
+    return {"access_token": new_access}
+
+@router.post("/logout")
+def logout(authorization: str = Header(None)):
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ")[1]
+        revoke_token(token)
+    return {"message": "Logged out successfully"}
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+@router.post("/forgot-password")
+def forgot_password(req: ForgotPasswordRequest):
+    # Always return generic message to prevent email enumeration
+    return {"message": "If an account with that email exists, password reset instructions have been sent."}

@@ -80,3 +80,20 @@ def decode_access_token(token: str) -> dict:
         return payload
     except Exception:
         return None
+
+
+# In-memory token revocation list (for logout)
+REVOKED_TOKENS = set()
+
+def revoke_token(token: str) -> None:
+    if token:
+        REVOKED_TOKENS.add(token)
+
+def is_token_revoked(token: str) -> bool:
+    return token in REVOKED_TOKENS
+
+def create_refresh_token(data: dict) -> str:
+    """Generate a longer-lived refresh token (30 days)."""
+    payload = data.copy()
+    payload["type"] = "refresh"
+    return create_access_token(payload, expires_delta=60 * 60 * 24 * 30)

@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "SportIQ",
+    "slug": "sportiq-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#090e1a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sportiq.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "SportIQ needs camera access to record match videos for AI analysis.",
+        "NSPhotoLibraryUsageDescription": "SportIQ needs photo library access to upload match videos."
+      }
+    },
+    "android": {
+      "package": "com.sportiq.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#090e1a"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-notifications"
+    ]
+  }
+}

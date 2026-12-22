@@ -1,5 +1,5 @@
 from fastapi import Header, HTTPException, Depends
-from backend.app.core.security import decode_access_token
+from backend.app.core.security import decode_access_token, is_token_revoked
 from backend.app.db.database import get_db
 
 def get_current_user(authorization: str = Header(None)) -> dict:
@@ -7,6 +7,8 @@ def get_current_user(authorization: str = Header(None)) -> dict:
         raise HTTPException(status_code=401, detail="Authentication token required")
     
     token = authorization.split(" ")[1]
+    if is_token_revoked(token):
+        raise HTTPException(status_code=401, detail="Session has been logged out")
     payload = decode_access_token(token)
     if not payload or "sub" not in payload:
         raise HTTPException(status_code=401, detail="Invalid or expired session token")
