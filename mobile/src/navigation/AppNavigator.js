@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
+import SidebarMenu from "../components/SidebarMenu";
 
 import OnboardingScreen from "../screens/OnboardingScreen";
 import LoginScreen from "../screens/LoginScreen";
@@ -23,35 +24,60 @@ import HistoryScreen from "../screens/HistoryScreen";
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-function MainTabs() {
+function MainTabs({ navigation }) {
   const { theme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const lastToggleRef = useRef(0);
+
+  function openMenuSafely() {
+    const now = Date.now();
+    if (now - lastToggleRef.current < 300) return;
+    lastToggleRef.current = now;
+    setMenuOpen(true);
+  }
 
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: theme.card },
-        headerTintColor: theme.text,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
-        tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarIcon: ({ color, size }) => {
-          const icons = {
-            Dashboard: "grid-outline",
-            Analyze: "videocam-outline",
-            Reports: "document-text-outline",
-            Coach: "chatbubbles-outline",
-            Profile: "person-outline",
-          };
-          return <Ionicons name={icons[route.name] || "ellipse"} size={size} color={color} />;
-        },
-      })}
-    >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
-      <Tab.Screen name="Analyze" component={VideoAnalysisScreen} options={{ title: "AI Analysis" }} />
-      <Tab.Screen name="Reports" component={ReportsScreen} />
-      <Tab.Screen name="Coach" component={CoachScreen} options={{ title: "AI Coach" }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          headerStyle: { backgroundColor: theme.card },
+          headerTintColor: theme.text,
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={openMenuSafely}
+              style={{ marginRight: 16, padding: 6 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="ellipsis-vertical" size={22} color={theme.text} />
+            </TouchableOpacity>
+          ),
+          tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
+          tabBarActiveTintColor: theme.primary,
+          tabBarInactiveTintColor: theme.textSecondary,
+          tabBarIcon: ({ color, size }) => {
+            const icons = {
+              Dashboard: "grid-outline",
+              Analyze: "videocam-outline",
+              Reports: "document-text-outline",
+              Coach: "chatbubbles-outline",
+              Profile: "person-outline",
+            };
+            return <Ionicons name={icons[route.name] || "ellipse"} size={size} color={color} />;
+          },
+        })}
+      >
+        <Tab.Screen name="Dashboard" component={DashboardScreen} />
+        <Tab.Screen name="Analyze" component={VideoAnalysisScreen} options={{ title: "AI Analysis" }} />
+        <Tab.Screen name="Reports" component={ReportsScreen} />
+        <Tab.Screen name="Coach" component={CoachScreen} options={{ title: "AI Coach" }} />
+        <Tab.Screen name="Profile" component={ProfileScreen} />
+      </Tab.Navigator>
+      <SidebarMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        navigation={navigation}
+      />
+    </>
   );
 }
 
