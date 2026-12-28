@@ -8,6 +8,7 @@ import {
   Animated,
   Dimensions,
   Modal,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../context/ThemeContext";
@@ -86,7 +87,7 @@ export default function SidebarMenu({ visible, onClose, navigation }) {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.list}>
+          <ScrollView contentContainerStyle={styles.list}>
             {MENU_ITEMS.map((item) => (
               <TouchableOpacity
                 key={item.key}
@@ -100,7 +101,7 @@ export default function SidebarMenu({ visible, onClose, navigation }) {
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>

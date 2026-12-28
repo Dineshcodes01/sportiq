@@ -33,7 +33,7 @@ function MainTabs({ navigation }) {
     const now = Date.now();
     if (now - lastToggleRef.current < 300) return;
     lastToggleRef.current = now;
-    setMenuOpen(true);
+    setMenuOpen((prev) => !prev);
   }
 
   return (

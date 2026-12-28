@@ -30,9 +30,11 @@ def create_sample_test_video(path: str):
     out.release()
 
 def test_user_registration_and_login():
+    import uuid
+    uid = uuid.uuid4().hex[:8]
     # 1. Register Player A
     reg_resp_a = client.post("/api/auth/register", json={
-        "email": "playera@sportiq.ai",
+        "email": f"playera_{uid}@sportiq.ai",
         "password": "Password123!",
         "full_name": "Marcus Rashford",
         "sport": "Football",
@@ -45,7 +47,7 @@ def test_user_registration_and_login():
 
     # 2. Register Player B
     reg_resp_b = client.post("/api/auth/register", json={
-        "email": "playerb@sportiq.ai",
+        "email": f"playerb_{uid}@sportiq.ai",
         "password": "Password456!",
         "full_name": "Virat Kohli",
         "sport": "Cricket",
