@@ -41,7 +41,8 @@ def list_reports(current_user: dict = Depends(get_current_user)):
 @router.get("/download/{match_id}")
 def download_report(match_id: str, current_user: dict = Depends(get_current_user)):
     user_id = current_user["id"]
-    pdf_filename = f"Report_{match_id}.pdf"
+    safe_match_id = os.path.basename(match_id)
+    pdf_filename = f"Report_{safe_match_id}.pdf"
     pdf_path = os.path.join(get_user_storage_path(user_id, "reports"), pdf_filename)
     
     # If not on disk, generate on demand
