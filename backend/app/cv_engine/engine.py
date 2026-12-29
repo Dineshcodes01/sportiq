@@ -423,6 +423,34 @@ class SportsCVEngine:
                     {"time": "00:05.1", "event": "Solid baseline defensive coverage", "impact": "Positive"}
                 ]
             }
+        elif "volleyball" in sport_name.lower():
+            return {
+                "summary": f"Volleyball tracking metrics demonstrate explosive vertical approach timing, quick net transitions, and an overall match rating of {overall_score}/100.",
+                "strengths": [
+                    f"Explosive approach footwork with {sprints} high-intensity attack/block bursts tracked",
+                    "Consistent split-step readiness during serve-receive and defensive digs",
+                    "Fast transition off the net to reset attacking lanes"
+                ],
+                "weaknesses": [
+                    "Late hip rotation on out-of-system back-row attacks",
+                    "Minor endurance drop in late-set repeated block-jump sequences"
+                ],
+                "mistakes": [
+                    "Slightly early block jump at 00:02.4 allowing hitter tool angle",
+                    "Deep defensive recovery stance reducing forward dig reaction speed at 00:04.7"
+                ],
+                "recommendations": [
+                    "Perform 3-step & 4-step approach plyometric box jumps for higher contact point",
+                    "Lateral shuffle-to-block closeout drills to tighten double-block timing",
+                    "Core anti-rotation and shoulder stability routines for serve/spike consistency"
+                ],
+                "timestamped_events": [
+                    {"time": "00:01.2", "event": "Explosive 3-step approach and high-point attack swing", "impact": "Positive"},
+                    {"time": "00:02.4", "event": "Early block timing leaving cross-court seam open", "impact": "Mistake"},
+                    {"time": "00:04.1", "event": "Quick defensive dig recovery into transition coverage", "impact": "Positive"},
+                    {"time": "00:05.6", "event": "Strong serve-receive platform stability", "impact": "Positive"}
+                ]
+            }
         else: # Football (Default)
             return {
                 "summary": f"Football tracking metrics demonstrate dynamic midfield mobility, sharp tactical press intensity, and an overall match rating of {overall_score}/100.",
