@@ -123,7 +123,7 @@ Personal Goals: {goals}
         import os
         if not settings.GEMINI_API_KEY:
             return None
-        model = os.getenv("GEMINI_MODEL", "gemini-1.5-flash").strip()
+        model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model}:generateContent?key={settings.GEMINI_API_KEY}"
