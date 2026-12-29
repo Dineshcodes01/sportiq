@@ -1,6 +1,31 @@
 import os
 from pydantic import BaseModel
 
+def _load_dotenv():
+    """Lightweight .env loader (no external dependency required)."""
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    candidates = [
+        os.path.join(base_dir, ".env"),
+        os.path.join(base_dir, "..", "..", ".env"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line or line.startswith("#") or "=" not in line:
+                            continue
+                        k, v = line.split("=", 1)
+                        k = k.strip()
+                        v = v.strip().strip('"').strip("'")
+                        if k and k not in os.environ:
+                            os.environ[k] = v
+            except Exception:
+                pass
+
+_load_dotenv()
+
 class Settings(BaseModel):
     APP_NAME: str = "SportIQ - AI Sports Performance Platform"
     APP_VERSION: str = "2.1.0"
