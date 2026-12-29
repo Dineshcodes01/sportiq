@@ -121,3 +121,54 @@ class ForgotPasswordRequest(BaseModel):
 def forgot_password(req: ForgotPasswordRequest):
     # Always return generic message to prevent email enumeration
     return {"message": "If an account with that email exists, password reset instructions have been sent."}
+
+@router.get("/export")
+def export_my_data(current_user: dict = Depends(get_current_user)):
+    """GDPR/Privacy compliant export of all personal data owned by the authenticated user."""
+    user_id = current_user["id"]
+    user_safe = {k: v for k, v in current_user.items() if k != "hashed_password"}
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM matches WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
+        matches = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM analysis_results WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
+        analyses = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM training_plans WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
+        training_plans = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM ai_conversations WHERE user_id = ? ORDER BY created_at ASC", (user_id,))
+        ai_conversations = [dict(r) for r in cursor.fetchall()]
+
+    return {
+        "profile": user_safe,
+        "matches": matches,
+        "analysis_results": analyses,
+        "training_plans": training_plans,
+        "ai_conversations": ai_conversations,
+    }
+
+@router.delete("/account")
+def delete_my_account(
+    current_user: dict = Depends(get_current_user),
+    authorization: str = Header(None),
+):
+    """Permanently deletes the authenticated user account, DB records (CASCADE), and local storage."""
+    import shutil
+    import os
+    from backend.app.core.config import settings
+
+    user_id = current_user["id"]
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+
+    # Clean up user's isolated storage directory
+    user_dir = os.path.join(settings.STORAGE_DIR, "users", os.path.basename(user_id))
+    if os.path.exists(user_dir):
+        shutil.rmtree(user_dir, ignore_errors=True)
+
+    # Revoke active token
+    if authorization and authorization.startswith("Bearer "):
+        revoke_token(authorization.split(" ")[1])
+
+    return {"message": "Account and all associated personal data have been permanently deleted."}
