@@ -574,3 +574,80 @@ body {
         transform: translateX(-100%);
     }
 }
+
+/* Attractive & Responsive Data Tables (Performance Reports & Match History) */
+.card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.custom-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+    margin-top: 0.75rem;
+}
+
+.custom-table thead th {
+    text-align: left;
+    padding: 0.85rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary, #94a3b8);
+    background: rgba(15, 23, 42, 0.55);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    white-space: nowrap;
+}
+
+.custom-table thead th:first-child {
+    border-top-left-radius: 10px;
+}
+
+.custom-table thead th:last-child {
+    border-top-right-radius: 10px;
+}
+
+.custom-table tbody td {
+    padding: 0.95rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    vertical-align: middle;
+    color: var(--text-primary, #f1f5f9);
+}
+
+.custom-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.custom-table tbody tr:hover {
+    background: rgba(6, 182, 212, 0.07);
+}
+
+.custom-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.custom-table .btn,
+.custom-table .badge {
+    white-space: nowrap;
+}
+
+.custom-table .btn {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    border-radius: 8px;
+}
+
+.custom-table td:nth-child(3) {
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .custom-table thead th,
+    .custom-table tbody td {
+        padding: 0.7rem 0.65rem;
+        font-size: 0.82rem;
+    }
+}
