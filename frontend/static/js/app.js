@@ -1417,3 +1417,59 @@ function renderSettings(container) {
     });
 }
 
+
+// ----------------- COLLAPSIBLE SIDEBAR TOGGLE -----------------
+(function setupCollapsibleSidebar() {
+    const init = () => {
+        const sidebar = document.getElementById("appSidebar");
+        const toggleBtn = document.getElementById("sidebarToggleBtn");
+        const closeBtn = document.getElementById("sidebarCloseBtn");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        if (!sidebar || !toggleBtn) return;
+
+        // Default to closed on small mobile screens
+        if (window.innerWidth <= 768) {
+            sidebar.classList.add("collapsed");
+        }
+
+        const setOpen = (open) => {
+            if (open) {
+                sidebar.classList.remove("collapsed");
+                if (window.innerWidth <= 768 && backdrop) backdrop.classList.add("visible");
+            } else {
+                sidebar.classList.add("collapsed");
+                if (backdrop) backdrop.classList.remove("visible");
+            }
+        };
+
+        toggleBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isCollapsed = sidebar.classList.contains("collapsed");
+            setOpen(isCollapsed);
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener("click", () => setOpen(false));
+        }
+
+        if (backdrop) {
+            backdrop.addEventListener("click", () => setOpen(false));
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") setOpen(false);
+        });
+
+        document.querySelectorAll(".sidebar .nav-link").forEach((link) => {
+            link.addEventListener("click", () => {
+                if (window.innerWidth <= 768) setOpen(false);
+            });
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();

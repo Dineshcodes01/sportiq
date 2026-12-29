@@ -1,0 +1,5 @@
+python-interpreter-path = "C:/Users/djdhi/AppData/Local/Programs/Python/Python313/python.exe"
+search-path = [
+    ".",
+    "C:/Users/djdhi/AppData/Local/Programs/Python/Python313/Lib/site-packages",
+]
