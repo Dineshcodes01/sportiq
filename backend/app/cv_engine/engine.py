@@ -265,7 +265,7 @@ class SportsCVEngine:
         stamina_score = min(96, max(50, int(92 - (sprint_count * 0.8) + (total_distance_px / 10000.0) * 5)))
         positioning_score = min(95, max(60, int(75 + math.sin(selected_track_id) * 10)))
         agility_score = min(94, max(58, int(68 + (np.std(accelerations) if len(accelerations)>1 else 5) * 1.5)))
-        tactical_score = min(92, max(62, int(78 + (selected_track_id * 3) % 15)))
+        tactical_score = min(92, max(62, 78 + (selected_track_id * 3) % 15))
 
         overall_score = round((speed_score * 0.25 + stamina_score * 0.2 + positioning_score * 0.2 + agility_score * 0.2 + tactical_score * 0.15), 1)
 
