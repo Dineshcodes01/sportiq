@@ -423,7 +423,7 @@ class SportsCVEngine:
                     {"time": "00:05.1", "event": "Solid baseline defensive coverage", "impact": "Positive"}
                 ]
             }
-        elif "volleyball" in sport_name.lower():
+        elif "volleyball" in sport.lower():
             return {
                 "summary": f"Volleyball tracking metrics demonstrate explosive vertical approach timing, quick net transitions, and an overall match rating of {overall_score}/100.",
                 "strengths": [

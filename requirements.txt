@@ -22,3 +22,6 @@ yt-dlp>=2024.8.1
 
 # PDF report generation
 reportlab>=4.2.2
+
+# Cloud video storage (S3 / Cloudflare R2)
+boto3>=1.34.0

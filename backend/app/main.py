@@ -108,10 +108,14 @@ def serve_index():
 
 @app.get("/health")
 def health_check():
+    from backend.app.services.cloud_storage import cloud_storage
+    from backend.app.cv_engine.dl_tracker import dl_tracker
     return {
         "status": "ok",
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "database": "postgresql" if settings.DATABASE_URL else "sqlite",
-        "environment": settings.ENVIRONMENT
+        "environment": settings.ENVIRONMENT,
+        "cloud_storage": "s3_r2" if cloud_storage.is_enabled() else "local_fallback",
+        "cv_engine": dl_tracker.get_status(),
     }

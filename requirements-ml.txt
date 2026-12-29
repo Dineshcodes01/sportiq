@@ -1,0 +1,5 @@
+# Optional heavy ML dependencies for GPU/high-RAM workers (YOLO + ByteTrack + MediaPipe Pose)
+# Keep separate from requirements.txt so Render free-tier (512MB RAM) builds stay fast and reliable.
+ultralytics>=8.3.0
+mediapipe>=0.10.14
+lapx>=0.5.9
