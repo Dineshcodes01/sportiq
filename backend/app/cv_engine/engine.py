@@ -178,7 +178,7 @@ class SportsCVEngine:
                             "detection_count": 1
                         }
                     else:
-                        track_stats[track_id]["detection_count"] += 1
+                        track_stats[track_id]["detection_count"] = int(track_stats[track_id]["detection_count"]) + 1
 
             frame_idx += 1
 

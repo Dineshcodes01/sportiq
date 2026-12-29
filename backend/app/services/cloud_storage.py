@@ -31,7 +31,7 @@ class CloudStorageService:
         if not self.is_enabled():
             return None
         try:
-            import boto3
+            import boto3  # type: ignore
             self._client = boto3.client(
                 "s3",
                 endpoint_url=self.endpoint_url,

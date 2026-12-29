@@ -11,7 +11,7 @@ can fall back to the OpenCV MOG2 engine without crashing.
 
 import logging
 import math
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sportiq.dl_tracker")
 
@@ -49,7 +49,7 @@ class DeepLearningTracker:
         self._yolo = None
         self._pose = None
 
-    def get_status(self) -> Dict[str, bool]:
+    def get_status(self) -> Dict[str, Any]:
         return {
             "yolo_bytetrack": HAS_YOLO,
             "mediapipe_pose": HAS_MEDIAPIPE,
@@ -57,13 +57,13 @@ class DeepLearningTracker:
         }
 
     def _load_yolo(self):
-        if self._yolo is None and HAS_YOLO:
+        if self._yolo is None and HAS_YOLO and YOLO is not None:
             logger.info(f"Loading YOLO model: {self.model_name}")
             self._yolo = YOLO(self.model_name)
         return self._yolo
 
     def _load_pose(self):
-        if self._pose is None and HAS_MEDIAPIPE:
+        if self._pose is None and HAS_MEDIAPIPE and mp is not None:
             self._pose = mp.solutions.pose.Pose(
                 static_image_mode=False,
                 model_complexity=1,
@@ -112,7 +112,7 @@ class DeepLearningTracker:
                 "avg_confidence": round(avg_conf, 3),
                 "sample_bbox": data["frames"][0]["bbox"] if data["frames"] else None,
             })
-        return sorted(output, key=lambda x: x["detection_count"], reverse=True)
+        return sorted(output, key=lambda x: int(x["detection_count"]), reverse=True)
 
     def estimate_pose_angles(self, frame_bgr) -> Optional[Dict[str, float]]:
         """Extracts knee and elbow flexion angles from a player crop using MediaPipe Pose."""
