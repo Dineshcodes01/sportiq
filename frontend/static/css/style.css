@@ -846,3 +846,24 @@ body,
     overflow-wrap: break-word !important;
     white-space: normal !important;
 }
+
+/* Prevent button/text overlap inside Match History & wide fixed-layout tables */
+.card table td > div,
+.custom-table td > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.card table td,
+.custom-table td {
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.card table th,
+.custom-table th {
+    overflow: hidden;
+    vertical-align: middle;
+}
