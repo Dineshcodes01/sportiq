@@ -23,6 +23,8 @@ class User(Base):
     personal_goals = Column(Text, default="Improve sprint speed, defensive positioning, and ball passing accuracy.")
     notifications_enabled = Column(Integer, default=1)
     email_alerts = Column(Integer, default=1)
+    role = Column(String(32), default="athlete")  # athlete, coach, admin
+    subscription_tier = Column(String(32), default="free")  # free, pro, academy
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -138,3 +140,17 @@ class RevokedToken(Base):
 
     token_hash = Column(String(64), primary_key=True)
     revoked_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ProcessingJob(Base):
+    __tablename__ = "processing_jobs"
+
+    id = Column(String(64), primary_key=True)
+    match_id = Column(String(64), ForeignKey("matches.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_type = Column(String(64), nullable=False)  # detect_players, analyze_player
+    status = Column(String(32), default="pending", index=True)  # pending, running, completed, failed
+    attempts = Column(Integer, default=0)
+    error_message = Column(Text, default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

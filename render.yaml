@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: sportiq-3
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SPORTIQ_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sportiq-db
+          property: connectionString
+
+databases:
+  - name: sportiq-db
+    plan: free
