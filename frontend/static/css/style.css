@@ -712,3 +712,89 @@ body,
 .custom-table tbody td {
     background-color: transparent !important;
 }
+
+/* Premium Compact Sports Analytics Table Polish */
+.card {
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+}
+
+.custom-table {
+    font-size: 0.86rem;
+    margin-top: 0.5rem;
+}
+
+.custom-table thead th {
+    padding: 0.7rem 0.9rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    color: #94a3b8;
+    border-bottom: 1px solid rgba(6, 182, 212, 0.22);
+}
+
+.custom-table tbody td {
+    padding: 0.65rem 0.9rem;
+    line-height: 1.35;
+}
+
+.custom-table tbody tr {
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.custom-table tbody tr:hover {
+    background-color: rgba(6, 182, 212, 0.1);
+    box-shadow: inset 3px 0 0 #06b6d4;
+}
+
+/* Status Badges with subtle glow */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.26rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+}
+
+.badge-success {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.32);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.14);
+}
+
+.badge-warning {
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.32);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.14);
+}
+
+.badge-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.32);
+}
+
+/* Modern Compact Table Action Buttons */
+.custom-table .btn {
+    padding: 0.38rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.custom-table .btn:hover {
+    transform: translateY(-1px);
+}
+
+.custom-table .btn:active {
+    transform: translateY(0);
+}
