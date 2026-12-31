@@ -273,14 +273,137 @@ async function renderDashboard(container) {
                 </div>
                 <canvas id="weeklyActivityChart" height="170"></canvas>
             </div>
+
+            <div class="dashboard-split" style="margin-top: 1.25rem;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Skill Radar Profile</h3>
+                        <span class="badge badge-success">5-Axis</span>
+                    </div>
+                    <canvas id="skillRadarChart" height="220"></canvas>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Overall Readiness Gauge</h3>
+                        <span class="badge badge-success">Avg Score</span>
+                    </div>
+                    <canvas id="scoreDonutChart" height="220"></canvas>
+                </div>
+            </div>
         `;
 
         // Render simple canvas trendline chart
         drawPerformanceCanvas(data.chart_data);
         drawWeeklyActivityCanvas(data.weekly_activity);
+        drawSkillRadarCanvas(skills);
+        drawScoreDonutCanvas(data.metrics?.average_performance || 0);
     } catch (err) {
         container.innerHTML = `<div style="color:red">Failed to load dashboard: ${err.message}</div>`;
     }
+}
+
+function drawSkillRadarCanvas(skills) {
+    const canvas = document.getElementById("skillRadarChart");
+    if (!canvas || !skills) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width = Math.max(240, canvas.parentElement.clientWidth - 40);
+    const height = canvas.height = 220;
+    ctx.clearRect(0, 0, width, height);
+
+    const entries = Object.entries(skills);
+    if (!entries.length) return;
+    const cx = width / 2, cy = height / 2 + 4;
+    const maxR = Math.min(width, height) * 0.34;
+    const n = entries.length;
+
+    // Grid polygons
+    [0.33, 0.66, 1.0].forEach(level => {
+        ctx.beginPath();
+        entries.forEach((_, i) => {
+            const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+            const x = cx + Math.cos(a) * maxR * level;
+            const y = cy + Math.sin(a) * maxR * level;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    });
+
+    // Axes & labels
+    entries.forEach(([label], i) => {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+        const x = cx + Math.cos(a) * maxR;
+        const y = cy + Math.sin(a) * maxR;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.stroke();
+
+        const lx = cx + Math.cos(a) * (maxR + 18);
+        const ly = cy + Math.sin(a) * (maxR + 16);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label.split(" ")[0], lx, ly + 4);
+    });
+
+    // Data polygon
+    ctx.beginPath();
+    entries.forEach(([, val], i) => {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+        const r = (Math.min(100, Math.max(0, val)) / 100) * maxR;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(6, 182, 212, 0.26)";
+    ctx.fill();
+    ctx.strokeStyle = "#06b6d4";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+function drawScoreDonutCanvas(avgScore) {
+    const canvas = document.getElementById("scoreDonutChart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width = Math.max(240, canvas.parentElement.clientWidth - 40);
+    const height = canvas.height = 220;
+    ctx.clearRect(0, 0, width, height);
+
+    const cx = width / 2, cy = height / 2;
+    const r = Math.min(width, height) * 0.36;
+    const score = Math.min(100, Math.max(0, Number(avgScore) || 0));
+
+    // Background track
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.lineWidth = 16;
+    ctx.stroke();
+
+    // Active progress arc
+    const start = -Math.PI / 2;
+    const end = start + (Math.PI * 2 * score) / 100;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, start, end);
+    ctx.strokeStyle = score >= 80 ? "#10b981" : score >= 60 ? "#06b6d4" : "#f59e0b";
+    ctx.lineWidth = 16;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Center label
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 32px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(score.toFixed(1), cx, cy + 6);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("OUT OF 100", cx, cy + 28);
 }
 
 function drawWeeklyActivityCanvas(weekly) {
