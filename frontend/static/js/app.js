@@ -265,13 +265,76 @@ async function renderDashboard(container) {
                     </div>
                 </div>
             </div>
+
+            <div class="panel" style="margin-top: 1.25rem;">
+                <div class="panel-header">
+                    <h3 class="panel-title">Weekly Improvement &amp; Daily Activities</h3>
+                    <span class="badge badge-success">Last 7 Days</span>
+                </div>
+                <canvas id="weeklyActivityChart" height="170"></canvas>
+            </div>
         `;
 
         // Render simple canvas trendline chart
         drawPerformanceCanvas(data.chart_data);
+        drawWeeklyActivityCanvas(data.weekly_activity);
     } catch (err) {
         container.innerHTML = `<div style="color:red">Failed to load dashboard: ${err.message}</div>`;
     }
+}
+
+function drawWeeklyActivityCanvas(weekly) {
+    const canvas = document.getElementById("weeklyActivityChart");
+    if (!canvas || !weekly || !weekly.labels) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width = Math.max(280, canvas.parentElement.clientWidth - 40);
+    const height = canvas.height = 175;
+    ctx.clearRect(0, 0, width, height);
+
+    const labels = weekly.labels;
+    const scores = weekly.avg_scores || [];
+    const activities = weekly.activities || [];
+    const n = labels.length;
+    const padLeft = 36, padBottom = 32, padTop = 22, padRight = 16;
+    const chartW = width - padLeft - padRight;
+    const chartH = height - padTop - padBottom;
+    const step = chartW / n;
+    const barW = Math.min(38, step * 0.52);
+
+    // Subtle horizontal grid lines
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.lineWidth = 1;
+    [0, 50, 100].forEach(val => {
+        const y = padTop + chartH - (val / 100) * chartH;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(val, padLeft - 6, y + 4);
+    });
+
+    labels.forEach((lbl, i) => {
+        const cx = padLeft + i * step + step / 2;
+        const score = scores[i] || 0;
+        const count = activities[i] || 0;
+        const barH = Math.max(score > 0 ? 6 : 2, (score / 100) * chartH);
+        const y = padTop + chartH - barH;
+
+        ctx.fillStyle = score > 0 ? "#06b6d4" : "rgba(148, 163, 184, 0.2)";
+        ctx.fillRect(cx - barW / 2, y, barW, barH);
+
+        ctx.fillStyle = score > 0 ? "#38bdf8" : "#64748b";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(score > 0 ? `${score}` : (count > 0 ? `${count}x` : "—"), cx, y - 5);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(lbl, cx, height - 10);
+    });
 }
 
 function drawPerformanceCanvas(chartData) {

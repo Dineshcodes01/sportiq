@@ -70,6 +70,26 @@ def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
     chart_labels = [a["match_date"] if "match_date" in a else f"Match #{i+1}" for i, a in enumerate(analyses)]
     chart_scores = [a["overall_score"] for a in analyses]
 
+    # Weekly improvement & daily activity (last 7 days, real DB records only)
+    from datetime import datetime, timedelta
+    today = datetime.utcnow().date()
+    day_keys = [(today - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+    day_labels = [(today - timedelta(days=i)).strftime("%a") for i in range(6, -1, -1)]
+    daily_scores = {k: [] for k in day_keys}
+    daily_activities = {k: 0 for k in day_keys}
+
+    for a in analyses:
+        d = str(a.get("match_date") or "")[:10]
+        if d in daily_scores:
+            daily_scores[d].append(float(a["overall_score"]))
+            daily_activities[d] += 1
+
+    weekly_scores = [
+        round(sum(daily_scores[k]) / len(daily_scores[k]), 1) if daily_scores[k] else 0
+        for k in day_keys
+    ]
+    weekly_counts = [daily_activities[k] for k in day_keys]
+
     return {
         "metrics": {
             "matches_analyzed": len(analyses),
@@ -83,6 +103,12 @@ def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
         "chart_data": {
             "labels": chart_labels,
             "scores": chart_scores
+        },
+        "weekly_activity": {
+            "labels": day_labels,
+            "dates": day_keys,
+            "avg_scores": weekly_scores,
+            "activities": weekly_counts
         },
         "skills_breakdown": skill_map
     }
