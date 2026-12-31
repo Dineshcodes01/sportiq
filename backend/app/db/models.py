@@ -131,3 +131,10 @@ class AIConversation(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="ai_conversations")
+
+
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
+
+    token_hash = Column(String(64), primary_key=True)
+    revoked_at = Column(DateTime, default=datetime.utcnow)

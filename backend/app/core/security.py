@@ -82,15 +82,47 @@ def decode_access_token(token: str) -> dict:
         return None
 
 
-# In-memory token revocation list (for logout)
+# Token revocation store (DB-backed SHA-256 hashes + in-memory cache)
 REVOKED_TOKENS = set()
 
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
 def revoke_token(token: str) -> None:
-    if token:
-        REVOKED_TOKENS.add(token)
+    if not token:
+        return
+    h = _hash_token(token)
+    REVOKED_TOKENS.add(h)
+    try:
+        from backend.app.db.database import get_db
+        with get_db() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO revoked_tokens (token_hash) VALUES (?) ON CONFLICT (token_hash) DO NOTHING",
+                (h,),
+            )
+            conn.commit()
+    except Exception:
+        pass
 
 def is_token_revoked(token: str) -> bool:
-    return token in REVOKED_TOKENS
+    if not token:
+        return False
+    h = _hash_token(token)
+    if h in REVOKED_TOKENS:
+        return True
+    try:
+        from backend.app.db.database import get_db
+        with get_db() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT 1 FROM revoked_tokens WHERE token_hash = ?", (h,))
+            row = cursor.fetchone()
+            if row:
+                REVOKED_TOKENS.add(h)
+                return True
+    except Exception:
+        pass
+    return False
 
 def create_refresh_token(data: dict) -> str:
     """Generate a longer-lived refresh token (30 days)."""
