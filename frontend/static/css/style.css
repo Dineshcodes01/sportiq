@@ -651,3 +651,64 @@ body {
         font-size: 0.82rem;
     }
 }
+
+/* Global Full-Width Background Consistency (Desktop, Tablet & Mobile) */
+html,
+body,
+.app-container,
+.main-wrapper,
+.content-body {
+    background-color: var(--bg-primary, #090e1a);
+    min-height: 100%;
+    box-sizing: border-box;
+}
+
+.main-wrapper {
+    min-width: 0;
+    flex: 1;
+}
+
+.card,
+.table-responsive,
+.table-wrapper {
+    background-color: var(--bg-card, #111827);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.custom-table {
+    width: 100%;
+    min-width: 100%;
+    background-color: var(--bg-card, #111827);
+    border-collapse: collapse;
+}
+
+.custom-table thead,
+.custom-table thead tr {
+    background-color: #0f172a;
+}
+
+.custom-table thead th {
+    background-color: transparent;
+}
+
+.custom-table tbody {
+    background-color: var(--bg-card, #111827);
+}
+
+.custom-table tbody tr {
+    background-color: var(--bg-card, #111827);
+    transition: background-color 0.15s ease;
+}
+
+.custom-table tbody tr:nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.025);
+}
+
+.custom-table tbody tr:hover {
+    background-color: rgba(6, 182, 212, 0.09);
+}
+
+.custom-table tbody td {
+    background-color: transparent !important;
+}
