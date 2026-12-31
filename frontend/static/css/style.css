@@ -867,3 +867,51 @@ body,
     overflow: hidden;
     vertical-align: middle;
 }
+
+/* Unified Readable Index Tables inside BOTH .card and .panel */
+.panel {
+    background: var(--bg-card, #111827) !important;
+    overflow: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.panel table,
+.card table,
+.custom-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    background: transparent !important;
+    margin: 0 !important;
+}
+
+.panel table th,
+.panel table td,
+.card table th,
+.card table td,
+.custom-table th,
+.custom-table td {
+    padding: 0.7rem 0.85rem !important;
+    font-size: 0.85rem !important;
+    line-height: 1.4 !important;
+    background: transparent !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+}
+
+.panel table thead tr,
+.card table thead tr,
+.custom-table thead tr {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.panel table tbody tr:hover,
+.card table tbody tr:hover,
+.custom-table tbody tr:hover {
+    background: rgba(6, 182, 212, 0.08) !important;
+}
